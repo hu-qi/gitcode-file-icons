@@ -1,16 +1,16 @@
 {
-  "name": "github-file-icons",
-  "version": "1.6.0",
-  "description": "A browser extension which gives different filetypes different icons to GitHub, GitLab, gitea and gogs.",
+  "name": "gitcode-file-icons",
+  "version": "1.0.0",
+  "description": "A browser extension which gives different filetypes different icons to GitCode, GitHub, GitLab, gitea and gogs.",
   "license": "MIT",
-  "author": "homerchen19",
-  "homepage": "https://github.com/homerchen19/github-file-icons#readme",
+  "author": "nutpi",
+  "homepage": "https://gitcode.com/nutpi/gitcode-file-icons#readme",
   "repository": {
     "type": "git",
-    "url": "https://github.com/homerchen19/github-file-icons/tree/master"
+    "url": "https://gitcode.com/nutpi/gitcode-file-icons.git"
   },
   "bugs": {
-    "url": "https://github.com/homerchen19/github-file-icons/issues"
+    "url": "https://gitcode.com/nutpi/gitcode-file-icons/issues"
   },
   "scripts": {
     "build": "cross-env NODE_ENV=production webpack --config webpack.config.js --progress",
@@ -61,7 +61,7 @@
   },
   "keywords": [
     "Chrome Extension",
-    "GitHub",
+    "GitCode",
     "icon"
   ],
   "lint-staged": {

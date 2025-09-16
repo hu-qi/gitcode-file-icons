@@ -12,6 +12,7 @@ let darkMode = false;
 let siteDarkMode = false;
 
 const enum Host {
+  GitCode = 'gitcode',
   GitHub = 'github',
   GitLab = 'gitlab',
   Others = 'others',
@@ -43,6 +44,15 @@ const isGithubFilesPage = () => {
 
 const getSelector = (hostname: string) => {
   switch (true) {
+    case /.*gitcode.*/.test(hostname):
+      // GitCode 使用與 GitHub 相同的選擇器
+      return {
+        filenameSelector:
+          'tr.js-navigation-item > td.content > span, .files-list > a.list-item, div.js-navigation-item > div[role="rowheader"] > span',
+        iconSelector:
+          'tr.js-navigation-item > td.icon, .files-list > a.list-item, div.js-navigation-item > div[role="gridcell"]:first-child',
+        host: Host.GitCode,
+      };
     case /.*github.*/.test(hostname):
       // if it is a github pull request files page
       if (isGithubFilesPage()) {
@@ -91,6 +101,7 @@ const { filenameSelector, iconSelector, host } = getSelector(
   window.location.hostname,
 );
 const isMobile = mobile();
+const isGitCode = host === Host.GitCode;
 const isGitHub = host === Host.GitHub;
 
 const loadFonts = () => {
@@ -110,6 +121,12 @@ const loadFonts = () => {
   });
 };
 
+const getGitCodeMobileFilename = (filenameDom: HTMLElement) =>
+  Array.from(filenameDom.childNodes)
+    .filter((node) => node.nodeType === node.TEXT_NODE)
+    .map((node) => node.nodeValue?.trim() || '')
+    .join('');
+
 const getGitHubMobileFilename = (filenameDom: HTMLElement) =>
   Array.from(filenameDom.childNodes)
     .filter((node) => node.nodeType === node.TEXT_NODE)
@@ -124,9 +141,11 @@ const replaceIcon = ({
   filenameDom: HTMLElement;
 }) => {
   const filename =
-    isGitHub && isMobile
-      ? getGitHubMobileFilename(filenameDom)
-      : filenameDom.textContent?.trim() ?? '';
+    (isGitCode || isGitHub) && isMobile
+      ? isGitCode
+        ? getGitCodeMobileFilename(filenameDom)
+        : getGitHubMobileFilename(filenameDom)
+      : (filenameDom.textContent?.trim() ?? '');
 
   if (iconDom && iconDom.classList.contains('octicon-file-directory')) {
     return;
@@ -158,7 +177,7 @@ const replaceIcon = ({
   if (className) {
     const icon = document.createElement('span');
 
-    if (isGitHub) {
+    if (isGitCode || isGitHub) {
       icon.className = `icon octicon-file ${className} ${darkClassName}`;
     } else {
       icon.className = `${className} ${darkClassName}`;
@@ -206,7 +225,7 @@ const init = async () => {
 
   await domLoaded;
 
-  if (isGitHub) {
+  if (isGitCode || isGitHub) {
     siteDarkMode =
       document.querySelector('html')?.getAttribute('data-color-mode') ===
       'dark';
