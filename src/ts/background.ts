@@ -55,12 +55,17 @@ chrome.contextMenus.onClicked.addListener((info) => {
 });
 
 chrome.tabs.onUpdated.addListener(function (tabId, changeInfo, tab) {
-  if (changeInfo?.status === 'complete') {
-    const url = new URL(tab?.url ?? '');
-    if (url.hostname === 'gitcode.com' || url.hostname === 'github.com') {
-      chrome.tabs.sendMessage(tabId, {
-        message: 'file-icon-extension-page-update',
-      });
+  if (changeInfo?.status === 'complete' && tab?.url) {
+    try {
+      const url = new URL(tab.url);
+      if (url.hostname === 'gitcode.com' || url.hostname === 'github.com') {
+        chrome.tabs.sendMessage(tabId, {
+          message: 'file-icon-extension-page-update',
+        });
+      }
+    } catch (error) {
+      // 忽略無效的 URL
+      console.warn('Invalid URL:', tab.url);
     }
   }
 });
