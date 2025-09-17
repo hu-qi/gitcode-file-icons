@@ -34,7 +34,7 @@ const toggleStorage = (key: StorageKey) => (tabs: chrome.tabs.Tab[]) => {
   });
 };
 
-chrome.contextMenus.onClicked.addListener((info) => {
+chrome.contextMenus.onClicked.addListener((info, tab) => {
   if (info.menuItemId === 'change-icon-color') {
     chrome.tabs.query(
       {
@@ -44,13 +44,44 @@ chrome.contextMenus.onClicked.addListener((info) => {
       toggleStorage(StorageKey.ColorsDisabled),
     );
   } else if (info.menuItemId === 'toggle-dark-mode') {
-    chrome.tabs.query(
-      {
-        active: true,
-        currentWindow: true,
-      },
-      toggleStorage(StorageKey.DarkMode),
-    );
+    // Special handling for GitCode theme toggle
+    if (tab && tab.url && tab.url.includes('gitcode.com') && tab.id) {
+      chrome.scripting.executeScript({
+        target: { tabId: tab.id },
+        func: () => {
+          // Toggle GitCode theme by modifying data-theme attribute
+          const html = document.documentElement;
+          const currentTheme = html.getAttribute('data-theme');
+          const newTheme = currentTheme === 'black' ? 'light' : 'black';
+          
+          console.log('GitCode: Toggling theme from', currentTheme, 'to', newTheme);
+          html.setAttribute('data-theme', newTheme);
+          
+          // Also update body if it has data-theme
+          const body = document.body;
+          if (body.hasAttribute('data-theme')) {
+            body.setAttribute('data-theme', newTheme);
+          }
+          
+          // Trigger a custom event to notify the content script
+          window.dispatchEvent(new CustomEvent('gitcode-theme-changed', {
+            detail: { theme: newTheme }
+          }));
+          
+          // Update extension storage to match
+          chrome.storage.sync.set({ darkMode: newTheme === 'black' });
+        }
+      });
+    } else {
+      // For other sites, use the original toggle behavior
+      chrome.tabs.query(
+        {
+          active: true,
+          currentWindow: true,
+        },
+        toggleStorage(StorageKey.DarkMode),
+      );
+    }
   }
 });
 

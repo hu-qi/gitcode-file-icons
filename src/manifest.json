@@ -1,9 +1,9 @@
 {
   "manifest_version": 3,
-  "name": "File Icons for GitCode and GitLab",
+  "name": "File Icons for GitCode and Github",
   "description": "A simple browser tool changes file's icon on GitCode, GitHub, GitLab, gitea and gogs.",
   "author": "jianguo",
-  "homepage_url": "https://gitcode.com/jianguo/gitcode-file-icons",
+  "homepage_url": "https://gitcode.com/nutpi/gitcode-file-icons",
   "background": {
     "service_worker": "background.bundle.js"
   },
@@ -14,7 +14,9 @@
         "https://github.com/*",
         "https://gitlab.com/*",
         "https://*.gogs.io/*",
-        "https://*.gitea.io/*"
+        "https://*.gitea.io/*",
+        "https://gitcode.com/*",
+        "https://*.gitcode.com/*"
       ],
       "js": ["content.bundle.js"],
       "css": ["content.css"],
@@ -32,14 +34,17 @@
   "permissions": [
     "contextMenus",
     "storage",
-    "activeTab"
+    "activeTab",
+    "scripting"
   ],
   "host_permissions": [
     "https://gitcode.com/*",
     "https://github.com/*",
     "https://gitlab.com/*",
     "https://*.gogs.io/*",
-    "https://*.gitea.io/*"
+    "https://*.gitea.io/*",
+    "https://gitcode.com/*",
+    "https://*.gitcode.com/*"
   ],
   "optional_host_permissions": ["http://*/*", "https://*/*"],
   "content_security_policy": {
