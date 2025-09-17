@@ -1,4 +1,4 @@
-<h1 align="center"><img src="https://gitcode.com/nutpi/gitcode-file-icons/raw/master/src/img/icon-128.png" />
+<h1 align="center"><img src="https://raw.gitcode.com/nutpi/gitcode-file-icons/raw/master/src/img/icon-128.png" />
 <br>GitCode 文件图标</h1>
 
 <h4 align="center">一个简单的浏览器扩展，为 GitHub、GitLab、GitCode、Gitea 和 Gogs 上的文件提供不同的图标。</h4>
