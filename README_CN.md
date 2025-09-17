@@ -18,11 +18,11 @@
 
 ## 安装
 
-- <a href="https://chrome.google.com/webstore/detail/github-file-icons/ficfmibkjjnpogdcfhfokmihanoldbfe">Chrome 扩展</a>
-- <a href="https://addons.mozilla.org/en-US/firefox/addon/github-file-icons/">Firefox 扩展</a>
-- <a href="https://apps.apple.com/app/file-icons-for-github/id1631366167">Safari 扩展</a> 由 <a href="https://github.com/christopherpickering">@christopherpickering</a> 构建
+- Chrome 扩展（开发中）
+- Firefox 扩展（开发中）
+- Safari 扩展（开发中）
 
-> ⚠️ 如果您喜欢 Safari 扩展，请考虑[贡献](https://github.com/sponsors/christopherpickering)以帮助支付 App Store 费用。
+> ⚠️ 本插件基于 [github-file-icons](https://github.com/homerchen19/github-file-icons) 开发，专门适配 GitCode 平台。
 
 ## GitCode 支持
 
