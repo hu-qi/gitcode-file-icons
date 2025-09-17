@@ -12,9 +12,9 @@ let darkMode = false;
 let siteDarkMode = false;
 
 const enum Host {
-  GitCode = 'gitcode',
   GitHub = 'github',
   GitLab = 'gitlab',
+  GitCode = 'gitcode',
   Others = 'others',
 }
 
@@ -44,15 +44,6 @@ const isGithubFilesPage = () => {
 
 const getSelector = (hostname: string) => {
   switch (true) {
-    case /.*gitcode.*/.test(hostname):
-      // GitCode 使用與 GitHub 相同的選擇器
-      return {
-        filenameSelector:
-          'tr.js-navigation-item > td.content > span, .files-list > a.list-item, div.js-navigation-item > div[role="rowheader"] > span',
-        iconSelector:
-          'tr.js-navigation-item > td.icon, .files-list > a.list-item, div.js-navigation-item > div[role="gridcell"]:first-child',
-        host: Host.GitCode,
-      };
     case /.*github.*/.test(hostname):
       // if it is a github pull request files page
       if (isGithubFilesPage()) {
@@ -88,6 +79,12 @@ const getSelector = (hostname: string) => {
         iconSelector: 'tr.tree-item > td.tree-item-file-name > i',
         host: Host.GitLab,
       };
+    case /.*gitcode.*/.test(hostname):
+      return {
+        filenameSelector: 'table tbody tr td:first-child a, table tbody tr td .file-name, table tbody tr td a[title], tr td:first-child a',
+        iconSelector: 'table tbody tr td:first-child svg, table tbody tr td:first-child .file-icon, tr td:first-child svg, tr td:first-child .icon',
+        host: Host.GitCode,
+      };
     default:
       return {
         filenameSelector: 'tr > td.name > a',
@@ -101,8 +98,8 @@ const { filenameSelector, iconSelector, host } = getSelector(
   window.location.hostname,
 );
 const isMobile = mobile();
-const isGitCode = host === Host.GitCode;
 const isGitHub = host === Host.GitHub;
+const isGitCode = host === Host.GitCode;
 
 const loadFonts = () => {
   fonts.forEach((font) => {
@@ -121,12 +118,6 @@ const loadFonts = () => {
   });
 };
 
-const getGitCodeMobileFilename = (filenameDom: HTMLElement) =>
-  Array.from(filenameDom.childNodes)
-    .filter((node) => node.nodeType === node.TEXT_NODE)
-    .map((node) => node.nodeValue?.trim() || '')
-    .join('');
-
 const getGitHubMobileFilename = (filenameDom: HTMLElement) =>
   Array.from(filenameDom.childNodes)
     .filter((node) => node.nodeType === node.TEXT_NODE)
@@ -140,14 +131,39 @@ const replaceIcon = ({
   iconDom: HTMLElement | null;
   filenameDom: HTMLElement;
 }) => {
-  const filename =
-    (isGitCode || isGitHub) && isMobile
-      ? isGitCode
-        ? getGitCodeMobileFilename(filenameDom)
-        : getGitHubMobileFilename(filenameDom)
-      : (filenameDom.textContent?.trim() ?? '');
+  let filename = '';
 
-  if (iconDom && iconDom.classList.contains('octicon-file-directory')) {
+  if (isGitHub && isMobile) {
+    filename = getGitHubMobileFilename(filenameDom);
+  } else if (isGitCode) {
+    // Enhanced filename extraction for GitCode
+    filename = filenameDom.textContent?.trim() ||
+               filenameDom.getAttribute('title')?.trim() ||
+               filenameDom.getAttribute('data-name')?.trim() || '';
+
+    // If still no filename, try to find it in child elements
+    if (!filename) {
+      const textNode = filenameDom.querySelector('.file-name, .name, span:last-child');
+      if (textNode) {
+        filename = textNode.textContent?.trim() || '';
+      }
+    }
+  } else {
+    filename = filenameDom.textContent?.trim() ?? '';
+  }
+
+  // Skip if no filename found
+  if (!filename) {
+    console.log('GitCode: No filename found for element', filenameDom);
+    return;
+  }
+
+  // Skip directory icons
+  if (iconDom && (
+    iconDom.classList.contains('octicon-file-directory') ||
+    iconDom.classList.contains('directory') ||
+    iconDom.classList.contains('folder')
+  )) {
     return;
   }
 
@@ -169,6 +185,7 @@ const replaceIcon = ({
   });
 
   if (!className) {
+    console.log('GitCode: No icon class found for filename:', filename);
     return;
   }
 
@@ -177,8 +194,15 @@ const replaceIcon = ({
   if (className) {
     const icon = document.createElement('span');
 
-    if (isGitCode || isGitHub) {
+    if (isGitHub) {
       icon.className = `icon octicon-file ${className} ${darkClassName}`;
+    } else if (isGitCode) {
+      icon.className = `${className} ${darkClassName}`;
+      icon.style.marginRight = '4px';
+      icon.style.fontSize = '16px';
+      icon.style.lineHeight = '1';
+      icon.style.display = 'inline-block';
+      icon.style.verticalAlign = 'middle';
     } else {
       icon.className = `${className} ${darkClassName}`;
       icon.style.marginRight = '3px';
@@ -186,6 +210,9 @@ const replaceIcon = ({
 
     if (iconDom?.parentNode) {
       iconDom.parentNode.replaceChild(icon, iconDom as HTMLElement);
+      console.log('GitCode: Replaced icon for', filename, 'with class', className);
+    } else {
+      console.log('GitCode: No parent node found for icon replacement');
     }
   }
 };
@@ -225,7 +252,7 @@ const init = async () => {
 
   await domLoaded;
 
-  if (isGitCode || isGitHub) {
+  if (isGitHub) {
     siteDarkMode =
       document.querySelector('html')?.getAttribute('data-color-mode') ===
       'dark';
@@ -252,6 +279,126 @@ const init = async () => {
         'svg:not(.icon-directory)',
       );
     }
+  } else if (isGitCode) {
+    // Enhanced GitCode dark mode detection
+    const detectGitCodeDarkMode = () => {
+      const html = document.documentElement;
+      const body = document.body;
+      const bodyBg = window.getComputedStyle(body).backgroundColor;
+      const htmlBg = window.getComputedStyle(html).backgroundColor;
+
+      // GitCode uses data-theme="black" for dark mode and data-theme="light" for light mode
+      const htmlTheme = html.getAttribute('data-theme');
+      const bodyTheme = body.getAttribute('data-theme');
+
+      return (
+        htmlTheme === 'black' ||
+        bodyTheme === 'black' ||
+        html.classList.contains('dark') ||
+        body.classList.contains('dark') ||
+        html.classList.contains('theme-dark') ||
+        body.classList.contains('theme-dark') ||
+        (html.getAttribute('data-theme') || '') === 'dark' ||
+        (body.getAttribute('data-theme') || '') === 'dark' ||
+        bodyBg.includes('rgb(13, 17, 23)') ||
+        bodyBg.includes('rgb(22, 27, 34)') ||
+        bodyBg.includes('rgb(36, 41, 47)') ||
+        htmlBg.includes('rgb(13, 17, 23)') ||
+        htmlBg.includes('rgb(22, 27, 34)') ||
+        htmlBg.includes('rgb(36, 41, 47)') ||
+        // Check for dark background colors
+        (bodyBg.startsWith('rgb(') &&
+         bodyBg.match(/rgb\((\d+),\s*(\d+),\s*(\d+)\)/) &&
+         parseInt((bodyBg.match(/rgb\((\d+),\s*(\d+),\s*(\d+)\)/) || [])[1] || '255') < 50)
+      );
+    };
+
+    siteDarkMode = detectGitCodeDarkMode() || false;
+
+    // Enhanced GitCode update function with better element detection
+    const updateGitCode = () => {
+      // Re-detect dark mode on each update
+      siteDarkMode = detectGitCodeDarkMode() || false;
+
+      const filenameDoms = select.all(filenameSelector);
+      const iconDoms = select.all(iconSelector);
+
+      console.log('GitCode update - Found elements:', {
+        filenames: filenameDoms.length,
+        icons: iconDoms.length,
+        darkMode: siteDarkMode
+      });
+
+      for (let i = 0; i < filenameDoms.length; i += 1) {
+        replaceIcon({
+          iconDom: iconDoms[i],
+          filenameDom: filenameDoms[i],
+        });
+      }
+    };
+
+    updateGitCode();
+
+    // Multiple event listeners for GitCode page changes
+    document.addEventListener('pjax:end', updateGitCode);
+    document.addEventListener('DOMContentLoaded', updateGitCode);
+
+    // Observer for dynamic content changes
+    const observer = new MutationObserver((mutations) => {
+      let shouldUpdate = false;
+      mutations.forEach((mutation) => {
+        if (mutation.type === 'childList' && mutation.addedNodes.length > 0) {
+          // Check if new table rows or file elements were added
+          mutation.addedNodes.forEach((node) => {
+            if (node.nodeType === Node.ELEMENT_NODE) {
+              const element = node as Element;
+              if (element.matches('tr, table, tbody') ||
+                  element.querySelector('tr, table, tbody')) {
+                shouldUpdate = true;
+              }
+            }
+          });
+        }
+
+        // Watch for data-theme attribute changes on html element
+        if (mutation.type === 'attributes' &&
+            mutation.attributeName === 'data-theme' &&
+            mutation.target === document.documentElement) {
+          console.log('GitCode: Theme changed to', document.documentElement.getAttribute('data-theme'));
+          shouldUpdate = true;
+        }
+      });
+
+      if (shouldUpdate) {
+        setTimeout(updateGitCode, 100); // Small delay to ensure DOM is ready
+      }
+    });
+
+    observer.observe(document.body, {
+      childList: true,
+      subtree: true
+    });
+
+    // Also observe the html element for data-theme attribute changes
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['data-theme']
+    });
+
+    // Listen for custom theme change events from background script
+    window.addEventListener('gitcode-theme-changed', (event: Event) => {
+      const customEvent = event as CustomEvent;
+      console.log('GitCode: Received theme change event', customEvent.detail);
+      const newTheme = customEvent.detail.theme;
+
+      // Update extension's darkMode setting to match
+      chrome.storage.sync.set({ darkMode: newTheme === 'black' }, () => {
+        console.log('GitCode: Updated extension darkMode to', newTheme === 'black');
+
+        // Force update icons with new theme
+        setTimeout(updateGitCode, 50);
+      });
+    });
   } else {
     update();
     document.addEventListener('pjax:end', update);
